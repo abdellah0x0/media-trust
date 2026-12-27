@@ -1,0 +1,52 @@
+{
+  "run": "2026-12-27T16:34:11.813635+00:00",
+  "pool": 100,
+  "ef_search": 100,
+  "queries": 30,
+  "sizes": [
+    {
+      "size": 10000,
+      "insert_s": 5.9,
+      "exact_scan": {
+        "p50_ms": 77.92,
+        "p95_ms": 138.11,
+        "max_ms": 177.08
+      },
+      "sql_hamming_filter": {
+        "p50_ms": 7.2,
+        "p95_ms": 12.89,
+        "max_ms": 13.69
+      }
+    },
+    {
+      "size": 50000,
+      "insert_s": 24.9,
+      "exact_scan": {
+        "p50_ms": 1505.81,
+        "p95_ms": 2811.13,
+        "max_ms": 6988.48
+      },
+      "sql_hamming_filter": {
+        "p50_ms": 56.7,
+        "p95_ms": 66.25,
+        "max_ms": 75.5
+      }
+    },
+    {
+      "size": 100000,
+      "insert_s": 33.1,
+      "exact_scan": {
+        "p50_ms": 2658.87,
+        "p95_ms": 4258.23,
+        "max_ms": 5218.37
+      },
+      "sql_hamming_filter": {
+        "p50_ms": 112.4,
+        "p95_ms": 198.75,
+        "max_ms": 236.03
+      }
+    }
+  ],
+  "postgres": "PostgreSQL 16.2 on x86_64-pc-mingw64, compiled by gcc.exe (x86_64-posix-seh-rev2, Built by MinGW-W64 project) 12.2.0, 64-bit",
+  "pgvector": "0.6.2"
+}

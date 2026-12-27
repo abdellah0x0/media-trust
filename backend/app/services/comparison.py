@@ -17,9 +17,26 @@ def _gray(data: bytes) -> np.ndarray:
 
 
 def compare_images(reference_bytes: bytes, submitted_bytes: bytes) -> dict:
-    """Align a submitted image to a registered source and compute SSIM plus a heatmap."""
+    """Align a submitted image to a registered source and compute SSIM plus a heatmap.
+
+    ORB features are not mirror-invariant, so a horizontally flipped copy used
+    to get a very low SSIM. When the direct alignment is not conclusive, the
+    mirrored submission is also tried and kept if it is clearly better.
+    """
     reference = _gray(reference_bytes)
     submitted = _gray(submitted_bytes)
+    result = _compare_gray(reference, submitted)
+    result["mirrored"] = False
+    if result["ssim"] < 0.9:
+        mirrored = _compare_gray(reference, cv2.flip(submitted, 1))
+        if mirrored["ssim"] > result["ssim"] + 0.05:
+            mirrored["alignment"] += "_mirrored"
+            mirrored["mirrored"] = True
+            result = mirrored
+    return result
+
+
+def _compare_gray(reference: np.ndarray, submitted: np.ndarray) -> dict:
     height, width = reference.shape
     method = "resize"
     valid = np.ones((height, width), dtype=np.uint8) * 255

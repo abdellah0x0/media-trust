@@ -1,0 +1,183 @@
+schema: '2.0'
+stages:
+  prepare:
+    cmd: python -m scripts.prepare_eval_data --out data/evaluation --coco 400 
+      --coco-filler 300 --seed 6 --ratios 0.2,0.4,0.4 --distractor-ratio 0.5 
+      --splits val,test --transforms-per-source 14
+    deps:
+    - path: evaluation/corpus.py
+      hash: md5
+      md5: d9c6d7deac4b9eac55cc380b83ed51b7
+      size: 5588
+    - path: evaluation/transforms.py
+      hash: md5
+      md5: d898f898076fcaa6b9375b446b7547b4
+      size: 9576
+    - path: scripts/prepare_eval_data.py
+      hash: md5
+      md5: 771a49f4501402f616143dd758e29c76
+      size: 6524
+    params:
+      params.yaml:
+        prepare:
+          coco: 400
+          coco_filler: 300
+          seed: 6
+          ratios: 0.2,0.4,0.4
+          distractor_ratio: 0.5
+          splits: val,test
+          transforms_per_source: 14
+    outs:
+    - path: data/evaluation/corpus_summary.json
+      hash: md5
+      md5: 317907a1618c6ae671f1ccddd7245de7
+      size: 4382
+    - path: data/evaluation/queries.csv
+      hash: md5
+      md5: 9dbb8eba0f55f8357e815abad4908630
+      size: 569403
+    - path: data/evaluation/raw
+      hash: md5
+      md5: e513cc50017a664c0c2bd89cd781b1f7.dir
+      size: 113600725
+      nfiles: 700
+    - path: data/evaluation/sources.csv
+      hash: md5
+      md5: fb43b072cfc85a61ce67a9121904d03e
+      size: 144016
+    - path: data/evaluation/variants
+      hash: md5
+      md5: 47de0d1d9151a62fad251b0e8417cdef.dir
+      size: 277929038
+      nfiles: 2842
+  features:
+    cmd: python -m scripts.compute_eval_features --data data/evaluation --device
+      cpu --splits val,test
+    deps:
+    - path: app/services/image_ingest.py
+      hash: md5
+      md5: 21ecbcb0a0bfd6ffb1c1402393aecfa7
+      size: 2012
+    - path: app/services/vision.py
+      hash: md5
+      md5: 703fe464ac6e20ed909602687ac6fd9c
+      size: 9824
+    - path: data/evaluation/queries.csv
+      hash: md5
+      md5: 9dbb8eba0f55f8357e815abad4908630
+      size: 569403
+    - path: data/evaluation/sources.csv
+      hash: md5
+      md5: fb43b072cfc85a61ce67a9121904d03e
+      size: 144016
+    - path: data/evaluation/variants
+      hash: md5
+      md5: 47de0d1d9151a62fad251b0e8417cdef.dir
+      size: 277929038
+      nfiles: 2842
+    - path: evaluation/features.py
+      hash: md5
+      md5: 38103ad0dbf66dc2b1ff4076b60caacf
+      size: 2255
+    - path: scripts/compute_eval_features.py
+      hash: md5
+      md5: 7eaed3849ea5c3eea185792f69110d38
+      size: 1548
+    outs:
+    - path: data/evaluation/features_index.npz
+      hash: md5
+      md5: 7698a6894abfc6f7be99067cb5c5999a
+      size: 2006863
+    - path: data/evaluation/features_queries.npz
+      hash: md5
+      md5: 00b2612556437ddb8226b34e3c99b3fd
+      size: 14215939
+  evaluate:
+    cmd: python -m scripts.evaluate_detection --data data/evaluation --out 
+      reports/evaluation/dvc --target-fpr 0.01 --hard-quantile 0.75 
+      --ssim-margin 0.02 --ssim --mlflow
+    deps:
+    - path: app/services/comparison.py
+      hash: md5
+      md5: eaec0764d995870f3f6eb778cb9464b4
+      size: 5105
+    - path: data/evaluation/features_index.npz
+      hash: md5
+      md5: 7698a6894abfc6f7be99067cb5c5999a
+      size: 2006863
+    - path: data/evaluation/features_queries.npz
+      hash: md5
+      md5: 00b2612556437ddb8226b34e3c99b3fd
+      size: 14215939
+    - path: evaluation/metrics.py
+      hash: md5
+      md5: 8aa244a403d99027c1aa3b5d5bd9ad42
+      size: 2132
+    - path: evaluation/scoring.py
+      hash: md5
+      md5: 02dc12eaec2d58d4880ececa4ee36111
+      size: 4290
+    - path: scripts/evaluate_detection.py
+      hash: md5
+      md5: 3c408038b91a96e0d2b02ba9865cc55a
+      size: 29641
+    params:
+      params.yaml:
+        evaluate:
+          target_fpr: 0.01
+          hard_quantile: 0.75
+          ssim_margin: 0.02
+    outs:
+    - path: reports/evaluation/dvc
+      hash: md5
+      md5: 23d331c69c51912e2ef61656d99d7f4e.dir
+      size: 289820
+      nfiles: 8
+  train:
+    cmd: python -m scripts.train_projection --data data/evaluation --out models 
+      --reports reports/evaluation/dvc_training --extra-train 250 
+      --variants-per-source 10 --rank 256 --epochs 150 --batch 64 --lr 0.001 
+      --temperature 0.05 --target-fpr 0.01 --mlflow
+    deps:
+    - path: data/evaluation/features_index.npz
+      hash: md5
+      md5: 7698a6894abfc6f7be99067cb5c5999a
+      size: 2006863
+    - path: data/evaluation/features_queries.npz
+      hash: md5
+      md5: 00b2612556437ddb8226b34e3c99b3fd
+      size: 14215939
+    - path: data/evaluation/sources.csv
+      hash: md5
+      md5: fb43b072cfc85a61ce67a9121904d03e
+      size: 144016
+    - path: evaluation/projection.py
+      hash: md5
+      md5: 8b112eb7e7b785f27126e6b45ac47d66
+      size: 1464
+    - path: scripts/train_projection.py
+      hash: md5
+      md5: ab961b56f47ff1130643138feee38d1d
+      size: 16176
+    params:
+      params.yaml:
+        evaluate.target_fpr: 0.01
+        train:
+          extra_train: 250
+          variants_per_source: 10
+          rank: 256
+          epochs: 150
+          batch: 64
+          lr: 0.001
+          temperature: 0.05
+    outs:
+    - path: models
+      hash: md5
+      md5: 786ebd146d2ab1c328e78b3cbd3abdee.dir
+      size: 6295941
+      nfiles: 2
+    - path: reports/evaluation/dvc_training
+      hash: md5
+      md5: 1283730ccee74926142a2472818c8288.dir
+      size: 92974
+      nfiles: 3

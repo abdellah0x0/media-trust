@@ -1,0 +1,22 @@
+prepare:
+  coco: 400
+  coco_filler: 300
+  seed: 6
+  ratios: "0.2,0.4,0.4"
+  distractor_ratio: 0.5
+  splits: "val,test"
+  transforms_per_source: 14
+features:
+  device: cpu
+evaluate:
+  target_fpr: 0.01
+  hard_quantile: 0.75
+  ssim_margin: 0.02
+train:
+  extra_train: 250
+  variants_per_source: 10
+  rank: 256
+  epochs: 150
+  batch: 64
+  lr: 0.001
+  temperature: 0.05
