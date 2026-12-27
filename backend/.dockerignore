@@ -4,3 +4,8 @@ __pycache__
 .venv
 storage
 secrets
+data/
+reports/
+mlruns/
+mlartifacts/
+mlflow.db

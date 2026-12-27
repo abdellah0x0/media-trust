@@ -152,8 +152,10 @@ async def search_similar(
         raise HTTPException(status_code=503, detail="La recherche de similarité est indisponible") from exc
     return {
         "query_sha256": facts.sha256,
-        "configured_threshold": settings.embedding_similarity_threshold,
-        "thresholds_calibrated": False,
+        "configured_threshold": (settings.fused_score_threshold if settings.perceptual_rule == "fused"
+                                 else settings.embedding_similarity_threshold),
+        "perceptual_rule": settings.perceptual_rule,
+        "thresholds_calibrated": settings.thresholds_calibrated,
         "matches": matches,
     }
 

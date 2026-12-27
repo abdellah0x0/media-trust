@@ -18,6 +18,18 @@ class Settings(BaseSettings):
     embedding_candidate_pool: int = 100
     key_storage_root: str = "./secrets"
     ssim_transformed_threshold: float = 0.72
+    # Copy-detection calibration. Weights of the fused similarity score.
+    fusion_weight_cosine: float = 0.70
+    fusion_weight_phash: float = 0.15
+    fusion_weight_dhash: float = 0.15
+    # "any": one signal above its threshold is enough (historical rule).
+    # "fused": the fused score must reach fused_score_threshold.
+    perceptual_rule: str = "any"
+    fused_score_threshold: float = 0.90
+    # Set to true only with the calibration produced by scripts/evaluate_detection.py.
+    thresholds_calibrated: bool = False
+    # HNSW search breadth; never below the candidate pool.
+    hnsw_ef_search: int = 100
 
 
 settings = Settings()

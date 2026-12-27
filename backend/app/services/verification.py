@@ -11,7 +11,7 @@ from app.core.config import settings
 from app.models import Content, Fingerprint, Manifest, RegistryEntry
 from app.services.comparison import compare_images
 from app.services.manifests import check_registry_integrity, verify_content_files, verify_signature
-from app.services.vision import find_similar, hamming_hex
+from app.services.vision import find_similar, fused_score, hamming_hex
 from app.services.watermark import extract_watermark
 
 
@@ -26,6 +26,25 @@ def _read_stored(path_value: str | None) -> bytes | None:
         return path.read_bytes()
     except OSError:
         return None
+
+
+def perceptual_match(candidate: dict) -> bool:
+    """Fingerprint/embedding support for a candidate, per the configured rule.
+
+    ``any`` (historical): one signal above its own threshold is enough.
+    ``fused``: the fused similarity score must reach the calibrated threshold
+    (the evaluation shows which rule keeps false matches under the target).
+    """
+    if settings.perceptual_rule == "fused":
+        if candidate["phash_hamming_distance"] is None or candidate["dhash_hamming_distance"] is None:
+            return False
+        return fused_score(candidate["cosine_similarity"], candidate["phash_hamming_distance"],
+                           candidate["dhash_hamming_distance"]) >= settings.fused_score_threshold
+    return (candidate["phash_hamming_distance"] is not None
+            and candidate["phash_hamming_distance"] <= settings.phash_hamming_threshold
+            or candidate["dhash_hamming_distance"] is not None
+            and candidate["dhash_hamming_distance"] <= settings.dhash_hamming_threshold
+            or candidate["cosine_similarity"] >= settings.embedding_similarity_threshold)
 
 
 def _rank_entry(candidate: dict | None) -> dict:
@@ -156,10 +175,7 @@ def analyze_image(db, submitted: bytes, facts, keys, embedding_service, user_id:
     exact_valid = (best["reason"] == "exact_sha256" and (best["exact_original"] or best["exact_protected"])
                    and best["signature_valid"] and best["registry_integrity"]
                    and all(best["files"].values()))
-    perceptual_support = (best["reason"] == "watermark"
-                          or best["phash_hamming_distance"] is not None and best["phash_hamming_distance"] <= settings.phash_hamming_threshold
-                          or best["dhash_hamming_distance"] is not None and best["dhash_hamming_distance"] <= settings.dhash_hamming_threshold
-                          or best["cosine_similarity"] >= settings.embedding_similarity_threshold)
+    perceptual_support = best["reason"] == "watermark" or perceptual_match(best)
     visual_support = best["ssim"] is not None and best["ssim"] >= settings.ssim_transformed_threshold
     if exact_valid:
         verdict = "AUTHENTIC"

@@ -1,0 +1,71 @@
+# Reproducible copy-detection evaluation: `dvc repro` from backend/.
+stages:
+  prepare:
+    cmd: >-
+      python -m scripts.prepare_eval_data --out data/evaluation
+      --coco ${prepare.coco} --coco-filler ${prepare.coco_filler} --seed ${prepare.seed}
+      --ratios ${prepare.ratios} --distractor-ratio ${prepare.distractor_ratio}
+      --splits ${prepare.splits} --transforms-per-source ${prepare.transforms_per_source}
+    deps:
+      - scripts/prepare_eval_data.py
+      - evaluation/corpus.py
+      - evaluation/transforms.py
+    params:
+      - prepare
+    outs:
+      - data/evaluation/raw
+      - data/evaluation/variants
+      - data/evaluation/sources.csv
+      - data/evaluation/queries.csv
+    metrics:
+      - data/evaluation/corpus_summary.json:
+          cache: false
+  features:
+    cmd: python -m scripts.compute_eval_features --data data/evaluation --device ${features.device} --splits ${prepare.splits}
+    deps:
+      - scripts/compute_eval_features.py
+      - evaluation/features.py
+      - app/services/image_ingest.py
+      - app/services/vision.py
+      - data/evaluation/sources.csv
+      - data/evaluation/queries.csv
+      - data/evaluation/variants
+    outs:
+      - data/evaluation/features_index.npz
+      - data/evaluation/features_queries.npz
+  evaluate:
+    cmd: >-
+      python -m scripts.evaluate_detection --data data/evaluation --out reports/evaluation/dvc
+      --target-fpr ${evaluate.target_fpr} --hard-quantile ${evaluate.hard_quantile} --ssim-margin ${evaluate.ssim_margin} --ssim --mlflow
+    deps:
+      - scripts/evaluate_detection.py
+      - evaluation/scoring.py
+      - evaluation/metrics.py
+      - app/services/comparison.py
+      - data/evaluation/features_index.npz
+      - data/evaluation/features_queries.npz
+    params:
+      - evaluate
+    outs:
+      - reports/evaluation/dvc:
+          cache: false
+  train:
+    cmd: >-
+      python -m scripts.train_projection --data data/evaluation --out models --reports reports/evaluation/dvc_training
+      --extra-train ${train.extra_train} --variants-per-source ${train.variants_per_source} --rank ${train.rank}
+      --epochs ${train.epochs} --batch ${train.batch} --lr ${train.lr} --temperature ${train.temperature}
+      --target-fpr ${evaluate.target_fpr} --mlflow
+    deps:
+      - scripts/train_projection.py
+      - evaluation/projection.py
+      - data/evaluation/sources.csv
+      - data/evaluation/features_index.npz
+      - data/evaluation/features_queries.npz
+    params:
+      - train
+      - evaluate.target_fpr
+    outs:
+      - models:
+          persist: true
+      - reports/evaluation/dvc_training:
+          cache: false
