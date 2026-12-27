@@ -10,7 +10,7 @@ from app.api.verifications import router as verifications_router
 from app.api.dashboard import router as dashboard_router
 from app.core.config import settings
 from app.services.vision import create_embedding_service
-from app.services.keys import load_or_create_keys
+from app.services.keys import load_keys
 
 
 @asynccontextmanager
@@ -26,9 +26,9 @@ async def lifespan(application: FastAPI):
             "aux poids préentraînés (volume TORCH_HOME persistant)."
         ) from exc
     try:
-        application.state.security_keys = load_or_create_keys(settings.key_storage_root)
+        application.state.security_keys = load_keys(settings)
     except Exception as exc:
-        raise RuntimeError("Impossible de charger ou créer les clés persistantes dans KEY_STORAGE_ROOT") from exc
+        raise RuntimeError("Impossible de charger les clés (KEY_BACKEND)") from exc
     yield
 
 

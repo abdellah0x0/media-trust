@@ -4,6 +4,10 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir --default-timeout=300 --retries 10 torch torchvision --index-url https://download.pytorch.org/whl/cpu
 RUN pip install --no-cache-dir --default-timeout=300 --retries 10 -r requirements.txt
 COPY . .
-RUN mkdir -p /app/storage && chmod 700 /app/storage
+RUN useradd --uid 10001 --create-home app \
+    && mkdir -p /app/storage /app/secrets /models \
+    && chown app:app /app/storage /app/secrets /models \
+    && chmod 700 /app/storage /app/secrets
+USER 10001
 EXPOSE 8000
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

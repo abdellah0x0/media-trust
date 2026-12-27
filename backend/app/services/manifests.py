@@ -13,7 +13,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from sqlalchemy import select, text
 
 from app.models import Content, Fingerprint, Manifest, RegistryEntry
-from app.services.keys import SecurityKeys
+from app.services.keys import SecurityKeys, is_trusted
 
 
 def canonical_json_bytes(value: dict) -> bytes:
@@ -57,6 +57,8 @@ def make_manifest(content: Content, fingerprint: Fingerprint, keys: SecurityKeys
 
 
 def verify_signature(manifest: Manifest) -> bool:
+    if not is_trusted(manifest.public_key):
+        return False
     try:
         key = Ed25519PublicKey.from_public_bytes(manifest.public_key)
         key.verify(manifest.signature, canonical_json_bytes(manifest.canonical_json))

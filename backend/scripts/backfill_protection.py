@@ -8,13 +8,13 @@ from sqlalchemy import select
 from app.core.config import settings
 from app.db.session import SessionLocal
 from app.models import Content, Fingerprint, Manifest
-from app.services.keys import load_or_create_keys
+from app.services.keys import load_keys
 from app.services.manifests import append_registry_entry, make_manifest
 from app.services.watermark import insert_watermark
 
 
 def main():
-    keys = load_or_create_keys(settings.key_storage_root)
+    keys = load_keys(settings)
     with SessionLocal() as db:
         contents = db.scalars(select(Content).where(Content.watermark_id.is_(None))).all()
         print(f"Contenus sans preuve signe/tatouage: {len(contents)}")

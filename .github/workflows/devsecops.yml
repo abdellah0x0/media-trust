@@ -1,0 +1,104 @@
+name: devsecops
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  code:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Secrets (gitleaks)
+        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.24.2 git /repo
+
+      - name: Installation
+        working-directory: backend
+        run: |
+          pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt bandit pip-audit
+
+      - name: Analyse statique (Bandit)
+        working-directory: backend
+        run: bandit -r app scripts -ll
+
+      - name: Dependances (pip-audit)
+        working-directory: backend
+        run: pip-audit -r requirements.txt
+
+      - name: Tests
+        working-directory: backend
+        run: python -m pytest
+
+  image:
+    needs: code
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Construction
+        run: |
+          {
+            echo "POSTGRES_PASSWORD=$(openssl rand -hex 16)"
+            echo "JWT_SECRET_KEY=$(openssl rand -hex 32)"
+            echo "MODEL_DEVICE=cpu"
+          } > .env
+          docker compose -p ci build api
+          docker tag ci-api app:ci
+
+      - name: Utilisateur non root
+        run: |
+          user=$(docker inspect -f '{{.Config.User}}' app:ci)
+          case "${user%%:*}" in ""|root|0) echo "Image en root"; exit 1;; esac
+
+      - name: Scan Trivy
+        run: >
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock
+          aquasec/trivy:0.69.3 image --exit-code 1
+          --severity HIGH,CRITICAL app:ci
+
+      - name: SBOM (Syft)
+        uses: anchore/sbom-action@v0
+        with:
+          image: app:ci
+          format: spdx-json
+          output-file: sbom.spdx.json
+
+      - name: DAST (OWASP ZAP)
+        run: |
+          docker compose -p ci up -d db api
+          curl --retry 60 --retry-delay 5 --retry-all-errors -fs http://localhost:8000/api/health
+          docker run --rm --network host ghcr.io/zaproxy/zaproxy:stable \
+            zap-api-scan.py -t http://localhost:8000/openapi.json -f openapi
+
+      - name: Installation de Cosign
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        uses: sigstore/cosign-installer@v3
+
+      - name: Publication et signature
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        env:
+          VAULT_ADDR: ${{ secrets.VAULT_ADDR }}
+          VAULT_TOKEN: ${{ secrets.VAULT_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}"
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker tag app:ci "$IMAGE:$GITHUB_SHA"
+          docker push "$IMAGE:$GITHUB_SHA"
+          REF=$(docker inspect -f '{{index .RepoDigests 0}}' "$IMAGE:$GITHUB_SHA")
+          cosign sign --yes --key hashivault://cosign-key "$REF"
+          cosign attest --yes --key hashivault://cosign-key \
+            --type spdxjson --predicate sbom.spdx.json "$REF"
