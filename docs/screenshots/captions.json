@@ -1,0 +1,42 @@
+[
+  [
+    "app_01_connexion",
+    "Application : écran de connexion"
+  ],
+  [
+    "app_02_tableau_de_bord",
+    "Application : tableau de bord"
+  ],
+  [
+    "app_03_enregistrement",
+    "Application : formulaire d'enregistrement"
+  ],
+  [
+    "app_04_mes_contenus",
+    "Application : contenus enregistrés"
+  ],
+  [
+    "app_05_verification_combo_crop_jpeg_resize",
+    "Application : rapport de vérification — copie transformée (recadrage + JPEG + redimensionnement)"
+  ],
+  [
+    "app_05_verification_screenshot_60",
+    "Application : rapport de vérification — capture d'écran simulée"
+  ],
+  [
+    "app_06_verification_copie_fidele",
+    "Application : rapport — copie fidèle"
+  ],
+  [
+    "app_07_verification_inconnue",
+    "Application : rapport — contenu inconnu"
+  ],
+  [
+    "app_08_historique",
+    "Application : historique des vérifications"
+  ],
+  [
+    "app_09_swagger",
+    "API : documentation Swagger"
+  ]
+]
