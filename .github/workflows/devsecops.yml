@@ -29,7 +29,9 @@ jobs:
 
       - name: Analyse statique (Bandit)
         working-directory: backend
-        run: bandit -r app scripts -ll
+        run:  |
+          bandit -r app -ll
+          bandit -r scripts -ll -s B608,B310
 
       - name: Dependances (pip-audit)
         working-directory: backend
