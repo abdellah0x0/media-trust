@@ -86,11 +86,11 @@ jobs:
             zap-api-scan.py -t http://localhost:8000/openapi.json -f openapi
 
       - name: Installation de Cosign
-        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push' && vars.ENABLE_SIGNING == 'true'
         uses: sigstore/cosign-installer@v3
 
       - name: Publication et signature
-        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push' && vars.ENABLE_SIGNING == 'true'
         env:
           VAULT_ADDR: ${{ secrets.VAULT_ADDR }}
           VAULT_TOKEN: ${{ secrets.VAULT_TOKEN }}

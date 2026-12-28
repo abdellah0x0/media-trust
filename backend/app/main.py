@@ -34,6 +34,14 @@ async def lifespan(application: FastAPI):
 
 app = FastAPI(title="MediaTrust API", description="API de traçabilité et vérification des images", version="0.1.0", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in settings.cors_origins.split(",")], allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
+
+
+@app.middleware("http")
+async def security_headers(request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Cross-Origin-Resource-Policy"] = "same-site"
+    return response
 app.include_router(auth_router, prefix="/api")
 app.include_router(contents_router, prefix="/api")
 app.include_router(registry_router, prefix="/api")
