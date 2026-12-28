@@ -40,7 +40,7 @@ app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in settings.co
 async def security_headers(request, call_next):
     response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
-    response.headers["Cross-Origin-Resource-Policy"] = "same-site"
+    response.headers["Cross-Origin-Resource-Policy"] = "same-origin"
     return response
 app.include_router(auth_router, prefix="/api")
 app.include_router(contents_router, prefix="/api")
