@@ -12,21 +12,51 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+  vault:
+    image: hashicorp/vault
+    command: server
+    environment:
+      SKIP_SETCAP: "true"
+      VAULT_LOCAL_CONFIG: >-
+        {"storage":{"file":{"path":"/vault/file"}},
+        "listener":{"tcp":{"address":"0.0.0.0:8200","tls_disable":true}},
+        "disable_mlock":true,"ui":true}
+    ports:
+      - "127.0.0.1:8200:8200"
+    volumes:
+      - vault_data:/vault/file
+  vault-init:
+    image: hashicorp/vault
+    user: "0:0"
+    entrypoint: ["sh", "/setup.sh"]
+    volumes:
+      - ./vault/setup.sh:/setup.sh:ro
+      - vault_init:/vault-init
+      - vault_token:/vault-token
+      - key_storage:/legacy:ro
+    depends_on:
+      - vault
   api:
     build: ./backend
     env_file: .env
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-mediatrust}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-mediatrust}
       TORCH_HOME: /models
+      KEY_BACKEND: vault
+      VAULT_ADDR: http://vault:8200
+      VAULT_TOKEN_FILE: /vault-token/token
     ports:
       - "8000:8000"
     volumes:
       - media_storage:/app/storage
       - model_cache:/models
       - key_storage:/app/secrets
+      - vault_token:/vault-token:ro
     depends_on:
       db:
         condition: service_healthy
+      vault-init:
+        condition: service_completed_successfully
     command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
   frontend:
     build: ./frontend
@@ -41,3 +71,6 @@ volumes:
   media_storage:
   model_cache:
   key_storage:
+  vault_data:
+  vault_init:
+  vault_token:

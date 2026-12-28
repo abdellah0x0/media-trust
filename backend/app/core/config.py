@@ -17,6 +17,13 @@ class Settings(BaseSettings):
     dhash_hamming_threshold: int = 16
     embedding_candidate_pool: int = 100
     key_storage_root: str = "./secrets"
+    key_backend: str = "local"
+    vault_addr: str = "http://vault:8200"
+    vault_token_file: str = "/run/secrets/vault_token"
+    vault_transit_key: str = "app-signature"
+    vault_watermark_path: str = "media-trust/watermark"
+    trusted_public_keys: str = ""
+    revoked_public_keys: str = ""
     ssim_transformed_threshold: float = 0.72
     # Copy-detection calibration. Weights of the fused similarity score.
     fusion_weight_cosine: float = 0.70

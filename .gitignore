@@ -3,11 +3,12 @@
 __pycache__/
 *.py[cod]
 backend/.pytest_cache/
-backend/alembic/versions/*.pyc
+https://github.com/abdellah0x0/media-trust/pull/2/conflict?name=.env.example&ancestor_oid=872c5c55ba05f32d2e89e4bc23351b4b587888d3&base_oid=c3a85fe28df53a3220eb65c553085e41e2586a33&head_oid=b7f31d278526a467639e651588afb774b24fcc2cbackend/alembic/versions/*.pyc
 frontend/node_modules/
 frontend/dist/
 storage/
 secrets/
+vault/token
 # Evaluation corpus and caches (versioned with DVC, not Git)
 backend/data/
 backend/mlruns/
